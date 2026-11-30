@@ -262,8 +262,22 @@ const qSingleCompactTrigger = renderer.mergeConfig(renderer.DEFAULT_CONFIG, {
   right: ["quota"],
   widgets: { quota: { bucket: "gemini-5h", format: "bar", barWidth: 6 } },
 });
-const qSingleCompactOut = renderer.stripAnsi(renderer.renderStatusLine(meta.buildSamplePayload("normal", 20), { config: qSingleCompactTrigger, settings: {} }));
+const qSingleCompactPayload = {
+  ...meta.buildSamplePayload("normal", 20),
+  cwd: "/tmp/custom-statusline",
+  workspace: { current_dir: "/tmp/custom-statusline", project_dir: "/tmp/custom-statusline" },
+};
+const qSingleCompactOut = renderer.stripAnsi(renderer.renderStatusLine(qSingleCompactPayload, { config: qSingleCompactTrigger, settings: {} }));
 assert.ok(qSingleCompactOut.includes("quota 82%"), `Single quota bar compact fallback failed: ${qSingleCompactOut}`);
+
+// Cross-platform cwd formatting (Windows trailing backslash, drive root, short ~ boundary & case sensitivity)
+assert.strictEqual(renderer.formatCwdLabel("C:\\Work\\Demo\\", "basename", "C:\\Work", "win32"), "Demo");
+assert.strictEqual(renderer.formatCwdLabel("C:\\", "basename", "C:\\Work", "win32"), "C:\\");
+assert.strictEqual(renderer.formatCwdLabel("c:\\work\\Repo\\", "short", "C:\\Work", "win32"), "~\\Repo");
+assert.strictEqual(renderer.formatCwdLabel("C:\\Work", "short", "C:\\Work\\", "win32"), "~");
+assert.strictEqual(renderer.formatCwdLabel("C:\\Work2\\Repo", "short", "C:\\Work", "win32"), "C:\\Work2\\Repo");
+assert.strictEqual(renderer.formatCwdLabel("/tmp/demo2/sub", "short", "/tmp/demo", "linux"), "/tmp/demo2/sub");
+assert.strictEqual(renderer.formatCwdLabel("/tmp/demo/sub/", "short", "/tmp/demo", "linux"), "~/sub");
 
 // metric: "used" with bar_percent
 const qUsedBarPctCfg = renderer.mergeConfig(renderer.DEFAULT_CONFIG, {
@@ -562,6 +576,156 @@ try {
   });
   assert.strictEqual(winPlans[0].id, "win-wt");
   assert.strictEqual(winPlans[1].id, "win-cmd");
+
+  // Windows Terminal active session (WT_SESSION), PowerShell fallback & Windows quoting
+  const winWtOverlayPlans = launcher.resolveLaunchPlans({
+    mode: "overlay",
+    platform: "win32",
+    env: { WT_SESSION: "test-wt" },
+    which: (b) => b === "wt" || b === "powershell",
+  });
+  assert.strictEqual(winWtOverlayPlans[0].id, "win-wt-tab");
+  assert.ok(
+    winWtOverlayPlans[0].args.includes("-w") &&
+      winWtOverlayPlans[0].args.includes("0") &&
+      winWtOverlayPlans[0].args.includes("new-tab")
+  );
+  assert.deepStrictEqual(
+    winWtOverlayPlans.map((p) => p.id),
+    ["win-wt-tab", "win-wt", "win-powershell", "win-cmd"]
+  );
+
+  const winWtSplitPlans = launcher.resolveLaunchPlans({
+    mode: "split",
+    platform: "win32",
+    env: { WT_SESSION: "test-wt" },
+    which: (b) => b === "wt" || b === "powershell",
+  });
+  assert.strictEqual(winWtSplitPlans[0].id, "win-wt-split");
+  assert.ok(
+    winWtSplitPlans[0].args.includes("-w") &&
+      winWtSplitPlans[0].args.includes("0") &&
+      winWtSplitPlans[0].args.includes("split-pane")
+  );
+
+  const winWtWindowPlans = launcher.resolveLaunchPlans({
+    mode: "window",
+    platform: "win32",
+    env: { WT_SESSION: "test-wt" },
+    which: (b) => b === "wt" || b === "powershell",
+  });
+  assert.deepStrictEqual(
+    winWtWindowPlans.map((p) => p.id),
+    ["win-wt", "win-powershell", "win-cmd"]
+  );
+
+  const winPsOnlyPlans = launcher.resolveLaunchPlans({
+    mode: "window",
+    platform: "win32",
+    env: {},
+    nodePath: "D:\\Program Files\\nodejs\\node.exe",
+    which: (b) => b === "powershell",
+  });
+  assert.strictEqual(winPsOnlyPlans[0].id, "win-powershell");
+  assert.ok(
+    winPsOnlyPlans[0].args.some((a) => a.includes("Start-Process -FilePath 'D:\\Program Files\\nodejs\\node.exe'"))
+  );
+
+  const winFallback = launcher.buildFallbackCommand({
+    nodePath: "D:\\Program Files\\nodejs\\node.exe",
+    manageScriptPath: "C:\\Work\\Demo\\manage-statusline.js",
+    cliLang: "zh",
+    platform: "win32",
+  });
+  assert.ok(winFallback.startsWith('"D:\\Program Files\\nodejs\\node.exe" '));
+  assert.strictEqual(winFallback.includes("'D:\\Program Files"), false);
+
+  const linuxFallback = launcher.buildFallbackCommand({
+    nodePath: "/usr/local/bin/node",
+    manageScriptPath: "/opt/manage-statusline.js",
+    cliLang: "zh",
+    platform: "linux",
+  });
+  assert.ok(linuxFallback.startsWith("'/usr/local/bin/node' "));
+
+  if (process.platform === "win32") {
+    const wtAliasPath = path.join(process.env.LOCALAPPDATA || "", "Microsoft", "WindowsApps", "wt.exe");
+    let hasWtAlias = false;
+    try {
+      fs.lstatSync(wtAliasPath);
+      hasWtAlias = true;
+    } catch {
+      hasWtAlias = false;
+    }
+    if (hasWtAlias) {
+      assert.strictEqual(launcher.commandExists("wt"), true);
+    }
+  }
+
+  // Cross-platform statusLine.command formatting (Windows cmd /c safe, POSIX single-quoted)
+  const winNoSpaceCmd = meta.buildStatusLineSetting({
+    platform: "win32",
+    nodePath: "C:\\nodejs\\node.exe",
+    rendererPath: "C:\\Work\\Demo\\custom-statusline\\scripts\\statusline-renderer.js",
+    env: {},
+  });
+  assert.strictEqual(
+    winNoSpaceCmd.command,
+    "C:\\nodejs\\node.exe C:\\Work\\Demo\\custom-statusline\\scripts\\statusline-renderer.js"
+  );
+  assert.strictEqual(winNoSpaceCmd.command.includes("'"), false);
+
+  const winSpacedCmd = meta.buildStatusLineSetting({
+    platform: "win32",
+    nodePath: "D:\\Program Files\\nodejs\\node.exe",
+    rendererPath: "C:\\Work\\John Doe\\statusline-renderer.js",
+    env: {},
+  });
+  assert.ok(winSpacedCmd.command.startsWith('""') && winSpacedCmd.command.endsWith('""'));
+  assert.strictEqual(winSpacedCmd.command.includes("'"), false);
+
+  const linuxCmd = meta.buildStatusLineSetting({
+    platform: "linux",
+    nodePath: "/usr/bin/node",
+    rendererPath: "/opt/statusline-renderer.js",
+  });
+  assert.strictEqual(linuxCmd.command, "'/usr/bin/node' '/opt/statusline-renderer.js'");
+
+  fs.writeFileSync(
+    tmpSettingsPath,
+    JSON.stringify({
+      statusLine: {
+        type: "command",
+        command: "node C:\\Work\\Demo\\custom-statusline\\scripts\\statusline-renderer.js",
+        enabled: true,
+      },
+    })
+  );
+  const ownedWinInspect = meta.inspectInstallation({
+    configPath: tmpCfgPath,
+    settingsPath: tmpSettingsPath,
+    configJsonPath: tmpGlobalCfgPath,
+  });
+  assert.strictEqual(ownedWinInspect.settingsStatus, "configured");
+  fs.unlinkSync(tmpSettingsPath);
+
+  if (process.platform === "win32") {
+    const winCmdSetting = meta.buildStatusLineSetting();
+    const cmdPayload = JSON.stringify({ terminal_width: 120, model: { display_name: "Test" } });
+    for (const verbatim of [true, false]) {
+      const cmdRes = spawnSync("cmd.exe", ["/c", winCmdSetting.command], {
+        input: cmdPayload,
+        encoding: "utf8",
+        windowsVerbatimArguments: verbatim,
+      });
+      assert.strictEqual(
+        cmdRes.status,
+        0,
+        `Windows cmd /c statusLine failed (verbatim=${verbatim}): ${cmdRes.stderr}`
+      );
+      assert.ok(renderer.stripAnsi(cmdRes.stdout).includes("Test"));
+    }
+  }
 
   const headlessPlans = launcher.resolveLaunchPlans({
     mode: "overlay",

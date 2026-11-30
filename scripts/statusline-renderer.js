@@ -562,11 +562,42 @@ function checkGitDirty(repoRoot) {
       timeout: 250,
       stdio: ["ignore", "pipe", "ignore"],
       encoding: "utf8",
+      windowsHide: true,
     });
     return out.trim().length > 0;
   } catch {
     return false;
   }
+}
+
+function formatCwdLabel(dir, styleOpt, homeDir = HOME_DIR, platform = process.platform) {
+  const raw = String(dir || "").trim();
+  if (!raw) return "";
+  const isWin = platform === "win32" || /^[A-Za-z]:[\\/]/.test(raw);
+  let clean = isWin ? raw.replace(/[\\/]+$/, "") : raw.replace(/\/+$/, "");
+  if (!clean) {
+    clean = isWin && raw.startsWith("\\") ? "\\" : "/";
+  } else if (isWin && /^[A-Za-z]:$/.test(clean)) {
+    clean = `${clean}\\`;
+  }
+  if (styleOpt !== "short") {
+    return (isWin ? path.win32.basename(clean) : path.posix.basename(clean)) || clean;
+  }
+  if (typeof homeDir === "string" && homeDir.trim()) {
+    const homeClean = isWin ? homeDir.trim().replace(/[\\/]+$/, "") : homeDir.trim().replace(/\/+$/, "");
+    if (homeClean) {
+      const lhs = isWin ? clean.toLowerCase() : clean;
+      const rhs = isWin ? homeClean.toLowerCase() : homeClean;
+      if (lhs === rhs) return "~";
+      if (lhs.startsWith(rhs)) {
+        const nextCh = clean[homeClean.length];
+        if (nextCh === "/" || (isWin && nextCh === "\\")) {
+          return "~" + clean.slice(homeClean.length);
+        }
+      }
+    }
+  }
+  return clean;
 }
 
 const DEFAULT_QUOTA_BUCKET = "gemini-5h";
@@ -986,14 +1017,8 @@ const WIDGET_RENDERERS = {
   cwd(payload, opts, style) {
     const dir = payload?.workspace?.current_dir || payload?.cwd;
     if (typeof dir !== "string" || !dir.trim()) return null;
-    const clean = dir.replace(/\/+$/, "") || "/";
-    let label = clean;
-    if (opts.style !== "short") {
-      label = path.basename(clean) || clean;
-    } else if (clean.startsWith(HOME_DIR)) {
-      label = "~" + clean.slice(HOME_DIR.length);
-    }
-    return { full: style(label, "subtle") };
+    const label = formatCwdLabel(dir, opts.style);
+    return label ? { full: style(label, "subtle") } : null;
   },
 
   state(payload, opts, style, ctx) {
@@ -1304,4 +1329,5 @@ module.exports = {
   truncateAnsi,
   stripEffortSuffix,
   formatModelEffort,
+  formatCwdLabel,
 };
