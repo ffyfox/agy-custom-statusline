@@ -10,11 +10,11 @@ This skill guides users step-by-step through setting up, customizing, previewing
 ## Core Rules
 
 1. **Follow the user's language**: Reply in the same language the user is speaking (e.g. Chinese or English), and pass `--lang zh` or `--lang en` to CLI commands accordingly.
-2. **Never hardcode user home directories**: Resolve `MANAGE_SCRIPT` relative to this `SKILL.md` (`../../scripts/manage-statusline.js`), falling back to `~/.gemini/config/plugins/custom-statusline/scripts/manage-statusline.js` only if needed.
+2. **Never hardcode user home directories**: Resolve `MANAGE_SCRIPT` relative to this `SKILL.md` (`../../scripts/manage-statusline.js`), falling back to `~/.gemini/config/plugins/custom-statusline/scripts/manage-statusline.js` only if needed. In PowerShell, use `$MANAGE = Join-Path $HOME '.gemini\config\plugins\custom-statusline\scripts\manage-statusline.js'`.
 3. **Explain options in plain language before asking**: Never assume the user knows JSON keys or internal field names. Explain what each option displays and how it behaves before asking via `ask_question`.
 4. **Confirm one topic at a time and mutate atomically**: Use `manage-statusline.js` commands (`--install`, `--preset`, `--add`, `--remove`, `--move`, `--set`, `--reset-config`) instead of fragile manual JSON edits.
 5. **Never silently overwrite an external command**: If `settings.json` already points to a third-party/wrapper `statusLine.command` (`settingsStatus: "external"`), explain what it currently points to and ask confirmation before passing `--force`.
-6. **Live hot reload**: `agy` refreshes the status line automatically within ~300 ms whenever `~/.gemini/antigravity-cli/statusline.config.json` changes — no restart required.
+6. **Live hot reload**: `agy` refreshes the status line automatically within ~300 ms whenever `~/.gemini/antigravity-cli/statusline.config.json` changes — no restart required (note: if `agy` was started before first-time `--install` wired up `settings.json`, restart `agy` once to activate the hook).
 
 ---
 
@@ -62,6 +62,7 @@ Show the user:
   ```
   - If JSON output has `"ok": true`: tell the user which `method` opened the configurator, remind them every change auto-saves within ~300 ms, `U` restores the pre-session snapshot, and pressing `Q` returns straight back to `agy`.
   - If `"ok": false`: display `fallbackCommand` from the JSON output and explain the `Ctrl+Z` → run command → `Q` → `fg` workflow so they can launch it cleanly without leaving the session.
+  - **Windows note**: When `agy` runs agent shell commands on Windows inside an isolated desktop (`Desktop=exebox-...`), `--ui --open` spawned by the assistant cannot appear on the user's visible desktop. Explain this clearly and give the user the PowerShell command to run in a new Windows Terminal tab (`node "$HOME\.gemini\config\plugins\custom-statusline\scripts\manage-statusline.js" --ui --lang <en|zh>`), or offer to continue configuring via CLI in chat.
 
 - **Presets**: Run `node "$MANAGE" --presets --plain --lang <en|zh>` so the user sees all 5 presets side-by-side (`official`, `minimal`, `balanced`, `hud`, `developer`). Remind them that applying a preset updates the layout and resets widget options to defaults while keeping `colorScheme`, separators, and `locale`. Confirm choice via `ask_question`, then apply:
   ```bash

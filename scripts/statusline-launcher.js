@@ -28,6 +28,17 @@ function quoteShellArg(arg) {
   return `'${String(arg).replace(/'/g, "'\\''")}'`;
 }
 
+function quotePowerShellSingle(str) {
+  return `'${String(str).replace(/'/g, "''")}'`;
+}
+
+function quoteWindowsArg(arg) {
+  const s = String(arg);
+  if (!s) return '""';
+  if (!/[\s"]/.test(s)) return s;
+  return `"${s.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1")}"`;
+}
+
 function isExecutableFile(filePath, platform) {
   try {
     const stat = fs.statSync(filePath);
@@ -35,7 +46,17 @@ function isExecutableFile(filePath, platform) {
     if (platform === "win32") return true;
     fs.accessSync(filePath, fs.constants.X_OK);
     return true;
-  } catch {
+  } catch (err) {
+    if (platform === "win32" && err && (err.code === "EACCES" || err.code === "EPERM" || err.code === "UNKNOWN" || err.code === "EINVAL")) {
+      try {
+        const lstat = fs.lstatSync(filePath);
+        if (lstat.isDirectory()) return false;
+        fs.accessSync(filePath, fs.constants.F_OK);
+        return lstat.isFile() || lstat.isSymbolicLink();
+      } catch {
+        return false;
+      }
+    }
     return false;
   }
 }
@@ -97,8 +118,17 @@ function buildUiChildArgs({ manageScriptPath, configPath, cliLang } = {}) {
 /**
  * Build a copy-pasteable shell command as fallback when auto-launch is unavailable.
  */
-function buildFallbackCommand({ nodePath = process.execPath, manageScriptPath, configPath, cliLang } = {}) {
+function buildFallbackCommand({
+  nodePath = process.execPath,
+  manageScriptPath,
+  configPath,
+  cliLang,
+  platform = process.platform,
+} = {}) {
   const args = buildUiChildArgs({ manageScriptPath, configPath, cliLang });
+  if (platform === "win32") {
+    return [quoteWindowsArg(nodePath), ...args.map(quoteWindowsArg)].join(" ");
+  }
   return [nodePath, ...args].map(quoteShellArg).join(" ");
 }
 
@@ -248,6 +278,19 @@ function appendDesktopWindowPlans(plans, { env, platform, which, nodePath, child
         args: ["new-tab", "--title", WINDOW_TITLE, "--", nodePath, ...childArgs],
       });
     }
+    const psBin = which("pwsh") ? "pwsh" : which("powershell") ? "powershell" : null;
+    if (psBin) {
+      const psArgList = childArgs.map((a) => quotePowerShellSingle(quoteWindowsArg(a))).join(", ");
+      const psCmd = `Start-Process -FilePath ${quotePowerShellSingle(nodePath)} -ArgumentList @(${psArgList})`;
+      plans.push({
+        id: "win-powershell",
+        modeUsed: "window",
+        sync: true,
+        timeout: 8000,
+        cmd: psBin,
+        args: ["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", psCmd],
+      });
+    }
     plans.push({
       id: "win-cmd",
       modeUsed: "window",
@@ -315,6 +358,15 @@ function resolveLaunchPlans(options = {}) {
         args: ["cli", "split-pane", "--right", "--", nodePath, ...childArgs],
       });
     }
+    if (platform === "win32" && env.WT_SESSION && which("wt")) {
+      plans.push({
+        id: "win-wt-tab",
+        modeUsed: "overlay",
+        sync: false,
+        cmd: "wt",
+        args: ["-w", "0", "new-tab", "--title", WINDOW_TITLE, "--", nodePath, ...childArgs],
+      });
+    }
     appendDesktopWindowPlans(plans, ctx);
     return plans;
   }
@@ -346,6 +398,15 @@ function resolveLaunchPlans(options = {}) {
         sync: false,
         cmd: "zellij",
         args: ["run", "--close-on-exit", "--name", WINDOW_TITLE, "--", nodePath, ...childArgs],
+      });
+    }
+    if (platform === "win32" && env.WT_SESSION && which("wt")) {
+      plans.push({
+        id: "win-wt-split",
+        modeUsed: "split",
+        sync: false,
+        cmd: "wt",
+        args: ["-w", "0", "split-pane", "--title", WINDOW_TITLE, "--", nodePath, ...childArgs],
       });
     }
     appendDesktopWindowPlans(plans, ctx);
@@ -384,7 +445,8 @@ function executePlan(plan, cleanEnv, cwd = process.cwd()) {
       cwd,
       env: cleanEnv,
       encoding: "utf8",
-      timeout: 3000,
+      timeout: plan.timeout || 3000,
+      windowsHide: true,
     });
     if (!res.error && res.status === 0) {
       return Promise.resolve({ ok: true, error: "" });
@@ -452,6 +514,7 @@ async function launchTuiExternal(options = {}) {
     manageScriptPath,
     configPath: options.configPath,
     cliLang: options.cliLang,
+    platform: options.platform || process.platform,
   });
 
   if (!requestedMode) {
@@ -509,6 +572,8 @@ module.exports = {
   VALID_LAUNCH_MODES,
   normalizeLaunchMode,
   quoteShellArg,
+  quotePowerShellSingle,
+  quoteWindowsArg,
   commandExists,
   buildCleanSpawnEnv,
   buildUiChildArgs,

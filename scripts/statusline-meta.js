@@ -684,11 +684,63 @@ function quoteShellSingleArg(value) {
   return `'${String(value).replace(/'/g, "'\\''")}'`;
 }
 
-function buildStatusLineSetting() {
-  const nodeBin = process.execPath || "/usr/bin/node";
+function quoteWinCmdArg(value) {
+  const s = String(value);
+  if (!s) return '""';
+  if (!/[\s"&|<>^()%!]/.test(s)) return s;
+  return `"${s.replace(/"/g, '\\"')}"`;
+}
+
+function isWindowsExecutableCandidate(filePath) {
+  try {
+    return fs.statSync(filePath).isFile();
+  } catch (err) {
+    if (err && (err.code === "EACCES" || err.code === "EPERM" || err.code === "UNKNOWN" || err.code === "EINVAL")) {
+      try {
+        const lstat = fs.lstatSync(filePath);
+        if (lstat.isDirectory()) return false;
+        fs.accessSync(filePath, fs.constants.F_OK);
+        return lstat.isFile() || lstat.isSymbolicLink();
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+}
+
+function resolveWindowsNodeCommand(nodeBin, env = process.env) {
+  const bin = String(nodeBin || "node");
+  if (!/[\s"&|<>^()%!]/.test(bin)) return bin;
+  const pathVar = (env && (env.PATH || env.Path)) || "";
+  if (pathVar) {
+    for (const dir of pathVar.split(";").filter(Boolean)) {
+      const candidate = path.join(dir, "node.exe");
+      if (isWindowsExecutableCandidate(candidate)) return "node";
+    }
+  }
+  return quoteWinCmdArg(bin);
+}
+
+function buildStatusLineSetting(options = {}) {
+  const platform = options.platform || process.platform;
+  const nodeBin = options.nodePath || process.execPath || (platform === "win32" ? "node" : "/usr/bin/node");
+  const rendererPath = options.rendererPath || RENDERER_PATH;
+  let command;
+  if (platform === "win32") {
+    const nodeArg = resolveWindowsNodeCommand(nodeBin, options.env || process.env);
+    const scriptArg = quoteWinCmdArg(rendererPath);
+    if (nodeArg.startsWith('"') && scriptArg.endsWith('"')) {
+      command = `""${nodeArg} ${scriptArg}""`;
+    } else {
+      command = `${nodeArg} ${scriptArg}`;
+    }
+  } else {
+    command = `${quoteShellSingleArg(nodeBin)} ${quoteShellSingleArg(rendererPath)}`;
+  }
   return {
     type: "command",
-    command: `${quoteShellSingleArg(nodeBin)} ${quoteShellSingleArg(RENDERER_PATH)}`,
+    command,
     enabled: true,
     stack_with_default: false,
   };
@@ -696,7 +748,8 @@ function buildStatusLineSetting() {
 
 function isOwnedCommand(cmd) {
   if (typeof cmd !== "string" || !cmd.trim()) return false;
-  return cmd.includes(RENDERER_PATH) || cmd.includes("custom-statusline/scripts/statusline-renderer.js");
+  const normalized = cmd.replace(/\\/g, "/");
+  return cmd.includes(RENDERER_PATH) || normalized.includes("custom-statusline/scripts/statusline-renderer.js");
 }
 
 function inspectInstallation(paths = {}) {

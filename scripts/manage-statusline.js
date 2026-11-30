@@ -166,6 +166,7 @@ function runProbeSync(cmd, args, env) {
     stdio: ["ignore", "pipe", "ignore"],
     encoding: "utf8",
     env,
+    windowsHide: true,
   });
 }
 
