@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "custom-statusline",
   "displayName": "Custom Status Line",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Configurable TUI status line with 19 widgets, 8 official palettes, presets, bilingual interactive TUI configurator, and guided setup.",
   "author": {
     "name": "ffyfox",

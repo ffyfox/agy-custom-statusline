@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-01
+
+### Changed
+
+- **Streamlined bilingual READMEs & reference manuals**: Simplified `README.md` and `README.zh-CN.md` into focused landing pages centered on `/statusline-config` onboarding, added SVG previews (`assets/presets-preview*.svg`, `assets/tui-preview*.svg`), and moved full CLI references, the 19-widget catalog, color schemes, and troubleshooting into `docs/reference.md` and `docs/reference.zh-CN.md`. No configuration migration is required.
+- **Guided setup Windows notes**: Updated `/statusline-config` skill instructions with PowerShell script path resolution, first-time `--install` restart guidance when `agy` is already running, and Windows isolated-desktop `--ui` guidance.
+- **Cross-platform CI & test coverage**: Added `windows-latest` (Node 22) to the GitHub Actions CI matrix alongside `ubuntu-latest` (Node 18/20/22), and expanded `test/verify.js` with Windows regression tests.
+
+### Fixed
+
+- **Windows `statusLine.command` quoting & ownership**: Generated `cmd.exe /c`-compatible quoting on Windows instead of POSIX single quotes (preferring `node` on `PATH` and outer `""...""` wrapping when both executable and script require quotes), and normalized backslashes when detecting existing plugin-owned commands.
+- **Windows Terminal & external TUI launcher**: Handled Windows Store App Execution Aliases (such as `WindowsApps\wt.exe`), added Windows Terminal `overlay` (`new-tab`) and `split` (`split-pane`) launch plans inside `WT_SESSION`, added a PowerShell `Start-Process` window fallback ahead of `cmd.exe`, and fixed Windows double-quoting in fallback commands.
+- **Windows `cwd` formatting & hidden console probes**: Handled drive roots (`C:\`), trailing backslashes, and case-insensitive `~` home shortening in `cwd` rendering, and suppressed console window flashes (`windowsHide: true`) during synchronous launcher probes and Git status checks.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added
