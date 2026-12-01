@@ -14,7 +14,7 @@ This skill guides users step-by-step through setting up, customizing, previewing
 3. **Explain options in plain language before asking**: Never assume the user knows JSON keys or internal field names. Explain what each option displays and how it behaves before asking via `ask_question`.
 4. **Confirm one topic at a time and mutate atomically**: Use `manage-statusline.js` commands (`--install`, `--preset`, `--add`, `--remove`, `--move`, `--set`, `--reset-config`) instead of fragile manual JSON edits.
 5. **Never silently overwrite an external command**: If `settings.json` already points to a third-party/wrapper `statusLine.command` (`settingsStatus: "external"`), explain what it currently points to and ask confirmation before passing `--force`.
-6. **Live hot reload**: `agy` refreshes the status line automatically within ~300 ms whenever `~/.gemini/antigravity-cli/statusline.config.json` changes — no restart required (note: if `agy` was started before first-time `--install` wired up `settings.json`, restart `agy` once to activate the hook).
+6. **Live hot reload**: `agy` refreshes the status line automatically within ~300 ms whenever `~/.gemini/antigravity-cli/statusline.config.json` changes — no restart required.
 
 ---
 

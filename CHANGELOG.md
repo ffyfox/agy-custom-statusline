@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Streamlined bilingual READMEs & reference manuals**: Simplified `README.md` and `README.zh-CN.md` into focused landing pages centered on `/statusline-config` onboarding, added SVG previews (`assets/presets-preview*.svg`, `assets/tui-preview*.svg`), and moved full CLI references, the 19-widget catalog, color schemes, and troubleshooting into `docs/reference.md` and `docs/reference.zh-CN.md`. No configuration migration is required.
-- **Guided setup Windows notes**: Updated `/statusline-config` skill instructions with PowerShell script path resolution, first-time `--install` restart guidance when `agy` is already running, and Windows isolated-desktop `--ui` guidance.
+- **Guided setup Windows notes**: Updated `/statusline-config` skill instructions with PowerShell script path resolution and Windows isolated-desktop `--ui` guidance.
 - **Cross-platform CI & test coverage**: Added `windows-latest` (Node 22) to the GitHub Actions CI matrix alongside `ubuntu-latest` (Node 18/20/22), and expanded `test/verify.js` with Windows regression tests.
 
 ### Fixed
