@@ -487,6 +487,90 @@ assert.strictEqual(confirmOff, "");
 const cjkTrunc = renderer.truncateAnsi("你好世界Testing", 8);
 assert.ok(renderer.visibleWidth(cjkTrunc) <= 8);
 
+// Model widget: orchestratorStyle ("both" | "official" | "model_only") respects showEffort
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)"), "Neon(XH)");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", true), "Neon(XH)");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Flash (High)", true), "Flash(H)");
+assert.strictEqual(renderer.shortenModelName("Gemini Neon (XHigh)", true), "Gemini Neon(XH)");
+assert.strictEqual(renderer.shortenModelName("Claude Opus 5.5 (Low)", true), "Opus 5.5(L)");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", false), "Neon");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Flash (High)", false), "Flash");
+assert.strictEqual(renderer.shortenModelName("Gemini Neon (XHigh)", false), "Gemini Neon");
+assert.strictEqual(renderer.shortenModelName("Claude Opus 5.5 (Low)", false), "Opus 5.5");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Pro", false), "Pro");
+
+const orchBoth3WordSettings = {
+  model: "Orchestrator (Neon)",
+  orchestrator: {
+    planner: "Gemini 4 Neon (XHigh)",
+    executor: "Gemini 4 Flash (High)",
+  },
+};
+const orchBoth2WordSettings = {
+  model: "Orchestrator (Neon)",
+  orchestrator: {
+    planner: "Gemini Neon (XHigh)",
+    executor: "Gemini Helium (High)",
+  },
+};
+const orchPayloadWide = {
+  model: { id: "Orchestrator (Neon)", display_name: "Orchestrator (Neon)" },
+  terminal_width: 120,
+};
+const renderModelOnly = (payload, settings, modelOpts) =>
+  renderer
+    .stripAnsi(
+      renderer.renderStatusLine(payload, {
+        config: renderer.mergeConfig(renderer.DEFAULT_CONFIG, {
+          left: [],
+          right: ["model"],
+          widgets: { model: modelOpts },
+        }),
+        settings,
+      })
+    )
+    .trim();
+
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "both", showEffort: true }),
+  "Orchestrator · Neon(XH) → Flash(H)"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "both", showEffort: false }),
+  "Orchestrator · Neon → Flash"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth2WordSettings, { orchestratorStyle: "both", showEffort: true }),
+  "Orchestrator · Gemini Neon(XH) → Gemini Helium(H)"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth2WordSettings, { orchestratorStyle: "both", showEffort: false }),
+  "Orchestrator · Gemini Neon → Gemini Helium"
+);
+assert.strictEqual(
+  renderModelOnly({ ...orchPayloadWide, terminal_width: 20 }, orchBoth3WordSettings, {
+    orchestratorStyle: "both",
+    showEffort: false,
+  }),
+  "Orchestrator"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "official", showEffort: true }),
+  "Orchestrator · Gemini 4 Neon · xhigh"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "official", showEffort: false }),
+  "Orchestrator · Gemini 4 Neon"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "model_only", showEffort: true }),
+  "Gemini 4 Neon · xhigh"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "model_only", showEffort: false }),
+  "Gemini 4 Neon"
+);
+
 // 4. CLI tests in isolated temp dir
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "custom-statusline-test-"));
 const tmpCfgPath = path.join(tmpDir, "statusline.config.json");

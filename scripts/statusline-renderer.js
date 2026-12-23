@@ -444,13 +444,13 @@ function formatModelEffort(rawName, explicitEffort, showEffort) {
   return { base, effort: "", text: base };
 }
 
-function shortenModelName(rawName) {
+function shortenModelName(rawName, showEffort = true) {
   const { base, extractedEffort } = stripEffortSuffix(rawName);
   if (!base) return "";
   const cleaned = base
     .replace(/^Gemini\s+\S+\s+/i, "")
     .replace(/^Claude\s+/i, "");
-  if (extractedEffort) {
+  if (showEffort && extractedEffort) {
     const code = extractedEffort === "xhigh" ? "XH" : extractedEffort[0].toUpperCase();
     return `${cleaned}(${code})`;
   }
@@ -740,7 +740,7 @@ const WIDGET_RENDERERS = {
       const executor = typeof settings?.orchestrator?.executor === "string" ? settings.orchestrator.executor.trim() : "";
 
       if (orchStyle === "both" && planner && executor) {
-        fullText = `Orchestrator · ${shortenModelName(planner)} → ${shortenModelName(executor)}`;
+        fullText = `Orchestrator · ${shortenModelName(planner, showEffort)} → ${shortenModelName(executor, showEffort)}`;
         compactText = "Orchestrator";
       } else {
         let subDisplay = "";
@@ -1329,5 +1329,6 @@ module.exports = {
   truncateAnsi,
   stripEffortSuffix,
   formatModelEffort,
+  shortenModelName,
   formatCwdLabel,
 };
