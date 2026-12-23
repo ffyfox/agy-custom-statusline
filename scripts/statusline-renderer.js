@@ -56,6 +56,7 @@ const DEFAULT_CONFIG = {
     model: {
       enabled: true,
       orchestratorStyle: "official",
+      showOrchestratorPrefix: true,
       showEffort: true,
     },
     context: {
@@ -709,6 +710,7 @@ const WIDGET_RENDERERS = {
     const m = payload && isPlainObject(payload.model) ? payload.model : null;
     const agentName = typeof payload?.agent?.name === "string" ? payload.agent.name.trim() : "";
     const showEffort = opts.showEffort !== false;
+    const showOrchestratorPrefix = opts.showOrchestratorPrefix !== false;
     const orchStyle = opts.orchestratorStyle || "official";
 
     if (!m && payload?.agent_state === "initializing") {
@@ -740,24 +742,37 @@ const WIDGET_RENDERERS = {
       const executor = typeof settings?.orchestrator?.executor === "string" ? settings.orchestrator.executor.trim() : "";
 
       if (orchStyle === "both" && planner && executor) {
-        fullText = `Orchestrator · ${shortenModelName(planner, showEffort)} → ${shortenModelName(executor, showEffort)}`;
-        compactText = "Orchestrator";
+        const pairText = `${shortenModelName(planner, showEffort)} → ${shortenModelName(executor, showEffort)}`;
+        if (showOrchestratorPrefix) {
+          fullText = `Orchestrator · ${pairText}`;
+          compactText = "Orchestrator";
+        } else {
+          fullText = pairText;
+          compactText = shortenModelName(planner, false) || pairText;
+        }
       } else {
         let subDisplay = "";
+        let subBase = "";
         if (rawDisplay && !rawDisplay.startsWith("Orchestrator")) {
           const fmt = formatModelEffort(rawDisplay, m?.effort, showEffort);
           subDisplay = fmt ? fmt.text : rawDisplay;
+          subBase = fmt ? fmt.base : rawDisplay;
         } else if (planner) {
           const fmt = formatModelEffort(planner, "", showEffort);
           subDisplay = fmt ? fmt.text : planner;
+          subBase = fmt ? fmt.base : planner;
         }
 
-        if (orchStyle === "model_only" && subDisplay) {
+        const hideOrchestratorPrefix = orchStyle === "model_only" || !showOrchestratorPrefix;
+        if (hideOrchestratorPrefix && subDisplay) {
           fullText = subDisplay;
-          compactText = stripEffortSuffix(planner || rawDisplay).base || subDisplay;
+          compactText = subBase || subDisplay;
         } else if (subDisplay) {
           fullText = `Orchestrator · ${subDisplay}`;
           compactText = "Orchestrator";
+        } else if (!showOrchestratorPrefix) {
+          fullText = "Default (Gemini Pro)";
+          compactText = "Gemini Pro";
         } else {
           fullText = "Orchestrator · Default (Gemini Pro)";
           compactText = "Orchestrator";

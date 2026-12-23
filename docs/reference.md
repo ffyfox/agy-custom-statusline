@@ -123,7 +123,7 @@ Supported environments:
 | `tasks` | Built-in | Running background tasks (`%d task(s) · /tasks`) | `showCommandHint` |
 | `subagents` | Built-in | Active subagent count (`%d subagent(s)`) | `includeCompleted` |
 | `mode` | Built-in | Execution cycle mode (`auto`, `plan`, `accept-edits`, `best-of-n`) | `uppercase` |
-| `model` | Built-in | Active model / Orchestrator planner & reasoning effort | `orchestratorStyle` (`official` \| `both` \| `model_only`), `showEffort` |
+| `model` | Built-in | Active model / Orchestrator planner & reasoning effort | `orchestratorStyle` (`official` \| `both` \| `model_only`), `showOrchestratorPrefix`, `showEffort` |
 | `context` | Extended | Context usage (`percent`, `bar`, `bar_percent`, or `tokens` e.g. `ctx 14% (149k/1.0M)`) with warn/critical colors | `format`, `prefix`, `barWidth`, `showWhenZero`, `warnAtPercent`, `criticalAtPercent` |
 | `context_extra` | Extended | Prompt cache hit rate/tokens & `>200k` badge | `showCacheRate`, `showCacheTokens`, `showExceeds200k`, `cachePrefix`, `exceeds200kText`, `showPlaceholder` |
 | `quota` | Extended | Model rate-limit quota in single or paired `5h\|weekly` modes (`82%\|64%`, `████░ 82% \| ███░░ 64%`) | `bucket` (`gemini-5h`, `gemini-weekly`, `3p-5h`, `3p-weekly`, `gemini-5h+weekly`, `3p-5h+weekly`), `format` (`percent` \| `bar` \| `bar_percent`), `metric` (`remaining` \| `used`), `prefix`, `barWidth`, `showReset` (`none` \| `5h` \| `weekly` \| `both`), `warnBelowPercent`, `criticalBelowPercent` |

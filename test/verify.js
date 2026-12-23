@@ -54,6 +54,10 @@ assert.deepStrictEqual(schemaObj.properties.widgets.properties.quota.properties.
   "weekly",
   "both",
 ]);
+assert.strictEqual(
+  schemaObj.properties.widgets.properties.model.properties.showOrchestratorPrefix.default,
+  true
+);
 
 const defaultValidation = meta.validateConfig(meta.withSchemaFirst(renderer.DEFAULT_CONFIG));
 assert.deepStrictEqual(defaultValidation, { ok: true, errors: [], warnings: [] });
@@ -571,6 +575,96 @@ assert.strictEqual(
   "Gemini 4 Neon"
 );
 
+// Model widget: showOrchestratorPrefix toggle (defaults to true)
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "both",
+    showOrchestratorPrefix: false,
+    showEffort: true,
+  }),
+  "Neon(XH) → Flash(H)"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth2WordSettings, {
+    orchestratorStyle: "both",
+    showOrchestratorPrefix: false,
+    showEffort: true,
+  }),
+  "Gemini Neon(XH) → Gemini Helium(H)"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "both",
+    showOrchestratorPrefix: false,
+    showEffort: false,
+  }),
+  "Neon → Flash"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth2WordSettings, {
+    orchestratorStyle: "both",
+    showOrchestratorPrefix: false,
+    showEffort: false,
+  }),
+  "Gemini Neon → Gemini Helium"
+);
+assert.strictEqual(
+  renderModelOnly({ ...orchPayloadWide, terminal_width: 10 }, orchBoth3WordSettings, {
+    orchestratorStyle: "both",
+    showOrchestratorPrefix: false,
+    showEffort: false,
+  }),
+  "Neon"
+);
+assert.strictEqual(
+  renderModelOnly({ ...orchPayloadWide, terminal_width: 20 }, orchBoth2WordSettings, {
+    orchestratorStyle: "both",
+    showOrchestratorPrefix: false,
+    showEffort: true,
+  }),
+  "Gemini Neon"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "official",
+    showOrchestratorPrefix: false,
+    showEffort: true,
+  }),
+  "Gemini 4 Neon · xhigh"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "official",
+    showOrchestratorPrefix: false,
+    showEffort: false,
+  }),
+  "Gemini 4 Neon"
+);
+assert.strictEqual(
+  renderModelOnly({ ...orchPayloadWide, terminal_width: 15 }, orchBoth3WordSettings, {
+    orchestratorStyle: "official",
+    showOrchestratorPrefix: false,
+    showEffort: true,
+  }),
+  "Gemini 4 Neon"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, { model: "Orchestrator (Neon)" }, {
+    orchestratorStyle: "official",
+    showOrchestratorPrefix: false,
+    showEffort: true,
+  }),
+  "Default (Gemini Pro)"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "model_only",
+    showOrchestratorPrefix: true,
+    showEffort: true,
+  }),
+  "Gemini 4 Neon · xhigh"
+);
+
 // 4. CLI tests in isolated temp dir
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "custom-statusline-test-"));
 const tmpCfgPath = path.join(tmpDir, "statusline.config.json");
@@ -951,6 +1045,10 @@ try {
   assert.notStrictEqual(badQuotaBarW.status, 0);
   const badRange = runCli(["--set", "context.barWidth=99"], env);
   assert.notStrictEqual(badRange.status, 0);
+  const setOrchPrefix = runCli(["--set", "model.showOrchestratorPrefix=false"], env);
+  assert.strictEqual(setOrchPrefix.status, 0);
+  cfgAfter = JSON.parse(fs.readFileSync(tmpCfgPath, "utf8"));
+  assert.strictEqual(cfgAfter.widgets.model.showOrchestratorPrefix, false);
 
   // Doctor on valid isolated setup
   const docOk = runCli(["--doctor", "--json"], env);
@@ -1042,6 +1140,13 @@ try {
     optLines.some((l) => l.includes("完整示例:") && l.includes(expectedModelSample)),
     `Options view missing full model sample:\n${optLines.join("\n")}`
   );
+  assert.ok(
+    optLines.some((l) => l.includes("showOrchestratorPrefix")),
+    `Options view missing showOrchestratorPrefix:\n${optLines.join("\n")}`
+  );
+  for (const line of optLines) {
+    assert.ok(renderer.visibleWidth(line) <= 77, `Model options view exceeded 77 cols: ${renderer.stripAnsi(line)}`);
+  }
 
   // Verify Level 1 (bottom) and Level 2 (top) both use unified row order: description first, full sample second
   orchState.locale = "zh";

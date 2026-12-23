@@ -123,7 +123,7 @@ STATUSLINE="$HOME/.gemini/config/plugins/custom-statusline/scripts/manage-status
 | `tasks` | 官方 | 后台任务计数（`%d task(s) · /tasks`） | `showCommandHint` |
 | `subagents` | 官方 | 活跃子代理计数（`%d subagent(s)`） | `includeCompleted` |
 | `mode` | 官方 | 执行模式（`auto`、`plan`、`accept-edits`、`best-of-n`） | `uppercase` |
-| `model` | 官方 | 模型名称 / Orchestrator 调度与推理强度 | `orchestratorStyle`（`official` \| `both` \| `model_only`）、`showEffort` |
+| `model` | 官方 | 模型名称 / Orchestrator 调度与推理强度 | `orchestratorStyle`（`official` \| `both` \| `model_only`）、`showOrchestratorPrefix`、`showEffort` |
 | `context` | 扩展 | 上下文窗口占用（支持 `percent`、`bar`、`bar_percent`、`tokens` 如 `ctx 14% (149k/1.0M)` 与橙红预警） | `format`、`prefix`、`barWidth`、`showWhenZero`、`warnAtPercent`、`criticalAtPercent` |
 | `context_extra` | 扩展 | Prompt 缓存命中率、命中 token 量及 `>200k` 橙标 | `showCacheRate`、`showCacheTokens`、`showExceeds200k`、`cachePrefix`、`exceeds200kText`、`showPlaceholder` |
 | `quota` | 扩展 | 模型配额监控，支持单桶或 `5h\|周` 双桶模式（如 `82%\|64%`、`████░ 82% \| ███░░ 64%`） | `bucket`（`gemini-5h`、`gemini-weekly`、`3p-5h`、`3p-weekly`、`gemini-5h+weekly`、`3p-5h+weekly`）、`format`（`percent` \| `bar` \| `bar_percent`）、`metric`（`remaining` \| `used`）、`prefix`、`barWidth`、`showReset`（`none` \| `5h` \| `weekly` \| `both`）、`warnBelowPercent`、`criticalBelowPercent` |

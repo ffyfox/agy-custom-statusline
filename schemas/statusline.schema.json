@@ -119,6 +119,7 @@
               "enum": ["official", "both", "model_only"],
               "default": "official"
             },
+            "showOrchestratorPrefix": { "type": "boolean", "default": true },
             "showEffort": { "type": "boolean", "default": true }
           }
         },
