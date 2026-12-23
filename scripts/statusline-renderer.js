@@ -775,8 +775,7 @@ const WIDGET_RENDERERS = {
           subBase = fmt ? fmt.base : planner;
         }
 
-        const hideOrchestratorPrefix = orchStyle === "model_only" || !showOrchestratorPrefix;
-        if (hideOrchestratorPrefix && subDisplay) {
+        if (!showOrchestratorPrefix && subDisplay) {
           fullText = subDisplay;
           compactText = subBase || subDisplay;
         } else if (subDisplay) {
