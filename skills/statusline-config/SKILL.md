@@ -106,7 +106,7 @@ Present the updated preview (Normal / Alert / Narrow) and remind the user that t
 - `tasks`: `%d task(s) · /tasks` (`showCommandHint`)
 - `subagents`: `%d subagent(s)` (`includeCompleted`)
 - `mode`: `plan`, `auto`, `accept-edits`, `best-of-n` (`uppercase`)
-- `model`: Model / Orchestrator & effort (`orchestratorStyle`: `official` | `both` | `model_only`, `showOrchestratorPrefix`, `showEffort`)
+- `model`: Model / Orchestrator & effort (`orchestratorStyle`: `official` | `both` | `model_only`, `showOrchestratorPrefix`, `showVendorPrefix`, `showEffort`)
 
 ### Extended Widgets
 - `context`: Context usage (`format`: `percent` | `bar` | `bar_percent` | `tokens`, `prefix`, `barWidth`, `showWhenZero`, `warnAtPercent`, `criticalAtPercent`)

@@ -57,6 +57,7 @@ const DEFAULT_CONFIG = {
       enabled: true,
       orchestratorStyle: "official",
       showOrchestratorPrefix: true,
+      showVendorPrefix: true,
       showEffort: true,
     },
     context: {
@@ -432,8 +433,20 @@ function stripEffortSuffix(rawName) {
   return { base: trimmed, extractedEffort: "" };
 }
 
-function formatModelEffort(rawName, explicitEffort, showEffort) {
-  const { base, extractedEffort } = stripEffortSuffix(rawName);
+function stripVendorPrefix(modelBase) {
+  if (typeof modelBase !== "string") return "";
+  const trimmed = modelBase.trim();
+  if (!trimmed) return "";
+  const stripped = trimmed
+    .replace(/^Gemini(?:\s+\d+(?:\.\d+)*)?\s+/i, "")
+    .replace(/^Claude\s+/i, "")
+    .trim();
+  return stripped || trimmed;
+}
+
+function formatModelEffort(rawName, explicitEffort, showEffort, showVendorPrefix = true) {
+  const { base: rawBase, extractedEffort } = stripEffortSuffix(rawName);
+  const base = showVendorPrefix ? rawBase : stripVendorPrefix(rawBase);
   const eff =
     typeof explicitEffort === "string" && explicitEffort.trim()
       ? explicitEffort.trim().toLowerCase()
@@ -445,12 +458,10 @@ function formatModelEffort(rawName, explicitEffort, showEffort) {
   return { base, effort: "", text: base };
 }
 
-function shortenModelName(rawName, showEffort = true) {
+function shortenModelName(rawName, showEffort = true, showVendorPrefix = true) {
   const { base, extractedEffort } = stripEffortSuffix(rawName);
   if (!base) return "";
-  const cleaned = base
-    .replace(/^Gemini\s+\S+\s+/i, "")
-    .replace(/^Claude\s+/i, "");
+  const cleaned = showVendorPrefix ? base : stripVendorPrefix(base);
   if (showEffort && extractedEffort) {
     const code = extractedEffort === "xhigh" ? "XH" : extractedEffort[0].toUpperCase();
     return `${cleaned}(${code})`;
@@ -711,6 +722,7 @@ const WIDGET_RENDERERS = {
     const agentName = typeof payload?.agent?.name === "string" ? payload.agent.name.trim() : "";
     const showEffort = opts.showEffort !== false;
     const showOrchestratorPrefix = opts.showOrchestratorPrefix !== false;
+    const showVendorPrefix = opts.showVendorPrefix !== false;
     const orchStyle = opts.orchestratorStyle || "official";
 
     if (!m && payload?.agent_state === "initializing") {
@@ -742,23 +754,23 @@ const WIDGET_RENDERERS = {
       const executor = typeof settings?.orchestrator?.executor === "string" ? settings.orchestrator.executor.trim() : "";
 
       if (orchStyle === "both" && planner && executor) {
-        const pairText = `${shortenModelName(planner, showEffort)} → ${shortenModelName(executor, showEffort)}`;
+        const pairText = `${shortenModelName(planner, showEffort, showVendorPrefix)} → ${shortenModelName(executor, showEffort, showVendorPrefix)}`;
         if (showOrchestratorPrefix) {
           fullText = `Orchestrator · ${pairText}`;
           compactText = "Orchestrator";
         } else {
           fullText = pairText;
-          compactText = shortenModelName(planner, false) || pairText;
+          compactText = shortenModelName(planner, false, showVendorPrefix) || pairText;
         }
       } else {
         let subDisplay = "";
         let subBase = "";
         if (rawDisplay && !rawDisplay.startsWith("Orchestrator")) {
-          const fmt = formatModelEffort(rawDisplay, m?.effort, showEffort);
+          const fmt = formatModelEffort(rawDisplay, m?.effort, showEffort, showVendorPrefix);
           subDisplay = fmt ? fmt.text : rawDisplay;
           subBase = fmt ? fmt.base : rawDisplay;
         } else if (planner) {
-          const fmt = formatModelEffort(planner, "", showEffort);
+          const fmt = formatModelEffort(planner, "", showEffort, showVendorPrefix);
           subDisplay = fmt ? fmt.text : planner;
           subBase = fmt ? fmt.base : planner;
         }
@@ -779,7 +791,7 @@ const WIDGET_RENDERERS = {
         }
       }
     } else if (rawDisplay) {
-      const fmt = formatModelEffort(rawDisplay, m?.effort, showEffort);
+      const fmt = formatModelEffort(rawDisplay, m?.effort, showEffort, showVendorPrefix);
       fullText = fmt ? fmt.text : rawDisplay;
       compactText = fmt ? fmt.base : rawDisplay;
     }
@@ -1343,6 +1355,7 @@ module.exports = {
   visibleWidth,
   truncateAnsi,
   stripEffortSuffix,
+  stripVendorPrefix,
   formatModelEffort,
   shortenModelName,
   formatCwdLabel,

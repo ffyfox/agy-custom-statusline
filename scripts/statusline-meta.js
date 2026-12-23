@@ -89,6 +89,7 @@ const WIDGET_META = [
       { key: "enabled", type: "boolean", default: true },
       { key: "orchestratorStyle", type: "enum", values: ["official", "both", "model_only"], default: "official" },
       { key: "showOrchestratorPrefix", type: "boolean", default: true },
+      { key: "showVendorPrefix", type: "boolean", default: true },
       { key: "showEffort", type: "boolean", default: true },
     ],
   },

@@ -58,6 +58,10 @@ assert.strictEqual(
   schemaObj.properties.widgets.properties.model.properties.showOrchestratorPrefix.default,
   true
 );
+assert.strictEqual(
+  schemaObj.properties.widgets.properties.model.properties.showVendorPrefix.default,
+  true
+);
 
 const defaultValidation = meta.validateConfig(meta.withSchemaFirst(renderer.DEFAULT_CONFIG));
 assert.deepStrictEqual(defaultValidation, { ok: true, errors: [], warnings: [] });
@@ -491,17 +495,32 @@ assert.strictEqual(confirmOff, "");
 const cjkTrunc = renderer.truncateAnsi("你好世界Testing", 8);
 assert.ok(renderer.visibleWidth(cjkTrunc) <= 8);
 
-// Model widget: orchestratorStyle ("both" | "official" | "model_only") respects showEffort
-assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)"), "Neon(XH)");
-assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", true), "Neon(XH)");
-assert.strictEqual(renderer.shortenModelName("Gemini 4 Flash (High)", true), "Flash(H)");
-assert.strictEqual(renderer.shortenModelName("Gemini Neon (XHigh)", true), "Gemini Neon(XH)");
-assert.strictEqual(renderer.shortenModelName("Claude Opus 5.5 (Low)", true), "Opus 5.5(L)");
-assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", false), "Neon");
-assert.strictEqual(renderer.shortenModelName("Gemini 4 Flash (High)", false), "Flash");
-assert.strictEqual(renderer.shortenModelName("Gemini Neon (XHigh)", false), "Gemini Neon");
-assert.strictEqual(renderer.shortenModelName("Claude Opus 5.5 (Low)", false), "Opus 5.5");
-assert.strictEqual(renderer.shortenModelName("Gemini 4 Pro", false), "Pro");
+// Model widget: stripVendorPrefix & showVendorPrefix toggle (defaults to true)
+assert.strictEqual(renderer.stripVendorPrefix("Gemini Neon"), "Neon");
+assert.strictEqual(renderer.stripVendorPrefix("Gemini Helium"), "Helium");
+assert.strictEqual(renderer.stripVendorPrefix("Gemini 4 Neon"), "Neon");
+assert.strictEqual(renderer.stripVendorPrefix("Gemini 3.1 Pro"), "Pro");
+assert.strictEqual(renderer.stripVendorPrefix("Gemini 2.5 Flash Lite"), "Flash Lite");
+assert.strictEqual(renderer.stripVendorPrefix("Claude Opus 5.5"), "Opus 5.5");
+assert.strictEqual(renderer.stripVendorPrefix("Gemini"), "Gemini");
+assert.strictEqual(renderer.stripVendorPrefix("Claude"), "Claude");
+assert.strictEqual(renderer.stripVendorPrefix("GPT-5.4"), "GPT-5.4");
+
+// Model widget: orchestratorStyle ("both" | "official" | "model_only") respects showEffort & showVendorPrefix
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)"), "Gemini 4 Neon(XH)");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", true, true), "Gemini 4 Neon(XH)");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", true, false), "Neon(XH)");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Flash (High)", true, false), "Flash(H)");
+assert.strictEqual(renderer.shortenModelName("Gemini Neon (XHigh)", true, true), "Gemini Neon(XH)");
+assert.strictEqual(renderer.shortenModelName("Gemini Neon (XHigh)", true, false), "Neon(XH)");
+assert.strictEqual(renderer.shortenModelName("Claude Opus 5.5 (Low)", true, true), "Claude Opus 5.5(L)");
+assert.strictEqual(renderer.shortenModelName("Claude Opus 5.5 (Low)", true, false), "Opus 5.5(L)");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", false, true), "Gemini 4 Neon");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", false, false), "Neon");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Flash (High)", false, false), "Flash");
+assert.strictEqual(renderer.shortenModelName("Gemini Neon (XHigh)", false, false), "Neon");
+assert.strictEqual(renderer.shortenModelName("Claude Opus 5.5 (Low)", false, false), "Opus 5.5");
+assert.strictEqual(renderer.shortenModelName("Gemini 4 Pro", false, false), "Pro");
 
 const orchBoth3WordSettings = {
   model: "Orchestrator (Neon)",
@@ -537,15 +556,43 @@ const renderModelOnly = (payload, settings, modelOpts) =>
 
 assert.strictEqual(
   renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "both", showEffort: true }),
+  "Orchestrator · Gemini 4 Neon(XH) → Gemini 4 Flash(H)"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "both",
+    showEffort: true,
+    showVendorPrefix: false,
+  }),
   "Orchestrator · Neon(XH) → Flash(H)"
 );
 assert.strictEqual(
-  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "both", showEffort: false }),
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "both",
+    showEffort: false,
+    showVendorPrefix: true,
+  }),
+  "Orchestrator · Gemini 4 Neon → Gemini 4 Flash"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "both",
+    showEffort: false,
+    showVendorPrefix: false,
+  }),
   "Orchestrator · Neon → Flash"
 );
 assert.strictEqual(
   renderModelOnly(orchPayloadWide, orchBoth2WordSettings, { orchestratorStyle: "both", showEffort: true }),
   "Orchestrator · Gemini Neon(XH) → Gemini Helium(H)"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth2WordSettings, {
+    orchestratorStyle: "both",
+    showEffort: true,
+    showVendorPrefix: false,
+  }),
+  "Orchestrator · Neon(XH) → Helium(H)"
 );
 assert.strictEqual(
   renderModelOnly(orchPayloadWide, orchBoth2WordSettings, { orchestratorStyle: "both", showEffort: false }),
@@ -555,6 +602,7 @@ assert.strictEqual(
   renderModelOnly({ ...orchPayloadWide, terminal_width: 20 }, orchBoth3WordSettings, {
     orchestratorStyle: "both",
     showEffort: false,
+    showVendorPrefix: false,
   }),
   "Orchestrator"
 );
@@ -563,12 +611,44 @@ assert.strictEqual(
   "Orchestrator · Gemini 4 Neon · xhigh"
 );
 assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "official",
+    showEffort: true,
+    showVendorPrefix: false,
+  }),
+  "Orchestrator · Neon · xhigh"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "official",
+    showEffort: false,
+    showVendorPrefix: false,
+  }),
+  "Orchestrator · Neon"
+);
+assert.strictEqual(
   renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "official", showEffort: false }),
   "Orchestrator · Gemini 4 Neon"
 );
 assert.strictEqual(
   renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "model_only", showEffort: true }),
   "Gemini 4 Neon · xhigh"
+);
+assert.strictEqual(
+  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
+    orchestratorStyle: "model_only",
+    showEffort: true,
+    showVendorPrefix: false,
+  }),
+  "Neon · xhigh"
+);
+assert.strictEqual(
+  renderModelOnly({ ...orchPayloadWide, terminal_width: 10 }, orchBoth3WordSettings, {
+    orchestratorStyle: "model_only",
+    showEffort: true,
+    showVendorPrefix: false,
+  }),
+  "Neon"
 );
 assert.strictEqual(
   renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "model_only", showEffort: false }),
@@ -581,6 +661,7 @@ assert.strictEqual(
     orchestratorStyle: "both",
     showOrchestratorPrefix: false,
     showEffort: true,
+    showVendorPrefix: false,
   }),
   "Neon(XH) → Flash(H)"
 );
@@ -597,6 +678,7 @@ assert.strictEqual(
     orchestratorStyle: "both",
     showOrchestratorPrefix: false,
     showEffort: false,
+    showVendorPrefix: false,
   }),
   "Neon → Flash"
 );
@@ -605,14 +687,16 @@ assert.strictEqual(
     orchestratorStyle: "both",
     showOrchestratorPrefix: false,
     showEffort: false,
+    showVendorPrefix: false,
   }),
-  "Gemini Neon → Gemini Helium"
+  "Neon → Helium"
 );
 assert.strictEqual(
-  renderModelOnly({ ...orchPayloadWide, terminal_width: 10 }, orchBoth3WordSettings, {
+  renderModelOnly({ ...orchPayloadWide, terminal_width: 10 }, orchBoth2WordSettings, {
     orchestratorStyle: "both",
     showOrchestratorPrefix: false,
     showEffort: false,
+    showVendorPrefix: false,
   }),
   "Neon"
 );
@@ -621,6 +705,7 @@ assert.strictEqual(
     orchestratorStyle: "both",
     showOrchestratorPrefix: false,
     showEffort: true,
+    showVendorPrefix: true,
   }),
   "Gemini Neon"
 );
@@ -663,6 +748,40 @@ assert.strictEqual(
     showEffort: true,
   }),
   "Gemini 4 Neon · xhigh"
+);
+
+// Single non-orchestrator models respect showVendorPrefix
+const singleGeminiPayload = {
+  model: { id: "gemini-neon-xhigh", display_name: "Gemini Neon (XHigh)", effort: "xhigh" },
+  terminal_width: 120,
+};
+const singleClaudePayload = {
+  model: { id: "claude-opus-5-5-high", display_name: "Claude Opus 5.5 (High)", effort: "high" },
+  terminal_width: 120,
+};
+assert.strictEqual(
+  renderModelOnly(singleGeminiPayload, {}, { showEffort: true, showVendorPrefix: false }),
+  "Neon · xhigh"
+);
+assert.strictEqual(
+  renderModelOnly(singleGeminiPayload, {}, { showEffort: false, showVendorPrefix: false }),
+  "Neon"
+);
+assert.strictEqual(
+  renderModelOnly({ ...singleGeminiPayload, terminal_width: 8 }, {}, { showEffort: true, showVendorPrefix: false }),
+  "Neon"
+);
+assert.strictEqual(
+  renderModelOnly(singleClaudePayload, {}, { showEffort: true, showVendorPrefix: false }),
+  "Opus 5.5 · high"
+);
+assert.strictEqual(
+  renderModelOnly(singleClaudePayload, {}, { showEffort: false, showVendorPrefix: false }),
+  "Opus 5.5"
+);
+assert.strictEqual(
+  renderModelOnly({ ...singleClaudePayload, terminal_width: 12 }, {}, { showEffort: true, showVendorPrefix: false }),
+  "Opus 5.5"
 );
 
 // 4. CLI tests in isolated temp dir
@@ -1049,6 +1168,10 @@ try {
   assert.strictEqual(setOrchPrefix.status, 0);
   cfgAfter = JSON.parse(fs.readFileSync(tmpCfgPath, "utf8"));
   assert.strictEqual(cfgAfter.widgets.model.showOrchestratorPrefix, false);
+  const setVendorPrefix = runCli(["--set", "model.showVendorPrefix=false"], env);
+  assert.strictEqual(setVendorPrefix.status, 0);
+  cfgAfter = JSON.parse(fs.readFileSync(tmpCfgPath, "utf8"));
+  assert.strictEqual(cfgAfter.widgets.model.showVendorPrefix, false);
 
   // Doctor on valid isolated setup
   const docOk = runCli(["--doctor", "--json"], env);
@@ -1143,6 +1266,10 @@ try {
   assert.ok(
     optLines.some((l) => l.includes("showOrchestratorPrefix")),
     `Options view missing showOrchestratorPrefix:\n${optLines.join("\n")}`
+  );
+  assert.ok(
+    optLines.some((l) => l.includes("showVendorPrefix")),
+    `Options view missing showVendorPrefix:\n${optLines.join("\n")}`
   );
   for (const line of optLines) {
     assert.ok(renderer.visibleWidth(line) <= 77, `Model options view exceeded 77 cols: ${renderer.stripAnsi(line)}`);
