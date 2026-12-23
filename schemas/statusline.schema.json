@@ -116,7 +116,7 @@
             "enabled": { "type": "boolean", "default": true },
             "orchestratorStyle": {
               "type": "string",
-              "enum": ["official", "both", "model_only"],
+              "enum": ["official", "both"],
               "default": "official"
             },
             "showOrchestratorPrefix": { "type": "boolean", "default": true },

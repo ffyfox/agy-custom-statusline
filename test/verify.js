@@ -54,6 +54,10 @@ assert.deepStrictEqual(schemaObj.properties.widgets.properties.quota.properties.
   "weekly",
   "both",
 ]);
+assert.deepStrictEqual(
+  schemaObj.properties.widgets.properties.model.properties.orchestratorStyle.enum,
+  ["official", "both"]
+);
 assert.strictEqual(
   schemaObj.properties.widgets.properties.model.properties.showOrchestratorPrefix.default,
   true
@@ -506,7 +510,7 @@ assert.strictEqual(renderer.stripVendorPrefix("Gemini"), "Gemini");
 assert.strictEqual(renderer.stripVendorPrefix("Claude"), "Claude");
 assert.strictEqual(renderer.stripVendorPrefix("GPT-5.4"), "GPT-5.4");
 
-// Model widget: orchestratorStyle ("both" | "official" | "model_only") respects showEffort & showVendorPrefix
+// Model widget: orchestratorStyle ("both" | "official") respects showEffort & showVendorPrefix
 assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)"), "Gemini 4 Neon(XH)");
 assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", true, true), "Gemini 4 Neon(XH)");
 assert.strictEqual(renderer.shortenModelName("Gemini 4 Neon (XHigh)", true, false), "Neon(XH)");
@@ -631,28 +635,8 @@ assert.strictEqual(
   "Orchestrator · Gemini 4 Neon"
 );
 assert.strictEqual(
-  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "model_only", showEffort: true }),
-  "Gemini 4 Neon · xhigh"
-);
-assert.strictEqual(
-  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
-    orchestratorStyle: "model_only",
-    showEffort: true,
-    showVendorPrefix: false,
-  }),
-  "Neon · xhigh"
-);
-assert.strictEqual(
-  renderModelOnly({ ...orchPayloadWide, terminal_width: 10 }, orchBoth3WordSettings, {
-    orchestratorStyle: "model_only",
-    showEffort: true,
-    showVendorPrefix: false,
-  }),
-  "Neon"
-);
-assert.strictEqual(
-  renderModelOnly(orchPayloadWide, orchBoth3WordSettings, { orchestratorStyle: "model_only", showEffort: false }),
-  "Gemini 4 Neon"
+  meta.validateConfig({ widgets: { model: { orchestratorStyle: "model_only" } } }).ok,
+  false
 );
 
 // Model widget: showOrchestratorPrefix toggle (defaults to true)
@@ -743,11 +727,21 @@ assert.strictEqual(
 );
 assert.strictEqual(
   renderModelOnly(orchPayloadWide, orchBoth3WordSettings, {
-    orchestratorStyle: "model_only",
-    showOrchestratorPrefix: true,
+    orchestratorStyle: "official",
+    showOrchestratorPrefix: false,
     showEffort: true,
+    showVendorPrefix: false,
   }),
-  "Gemini 4 Neon · xhigh"
+  "Neon · xhigh"
+);
+assert.strictEqual(
+  renderModelOnly({ ...orchPayloadWide, terminal_width: 10 }, orchBoth3WordSettings, {
+    orchestratorStyle: "official",
+    showOrchestratorPrefix: false,
+    showEffort: true,
+    showVendorPrefix: false,
+  }),
+  "Neon"
 );
 
 // Single non-orchestrator models respect showVendorPrefix
@@ -1172,6 +1166,8 @@ try {
   assert.strictEqual(setVendorPrefix.status, 0);
   cfgAfter = JSON.parse(fs.readFileSync(tmpCfgPath, "utf8"));
   assert.strictEqual(cfgAfter.widgets.model.showVendorPrefix, false);
+  const badOrchStyle = runCli(["--set", "model.orchestratorStyle=model_only"], env);
+  assert.notStrictEqual(badOrchStyle.status, 0);
 
   // Doctor on valid isolated setup
   const docOk = runCli(["--doctor", "--json"], env);
